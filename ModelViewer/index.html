@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AR体験ページ</title>
+
+<!-- model-viewer 本体 -->
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+
+<style>
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif; background:#f6f7fb; color:#222; }
+  header { padding:14px 16px; background:#fff; box-shadow: 0 2px 10px rgba(0,0,0,0.06); position:sticky; top:0; z-index:10; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  model-viewer { width:100%; height: 64vh; background:#fff; border-radius:16px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .grid { display:grid; gap:12px; grid-template-columns: 1fr; margin-top:12px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:.5em; padding:12px 16px; border-radius:12px; border:1px solid #e4e7ef; background:#fff; cursor:pointer; text-decoration:none; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background:#1e66f5; color:#fff; border-color:#1e66f5; }
+  .note { font-size:.9rem; color:#666; margin-top:6px; }
+  .contacts { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+  .pill { padding:10px 14px; border-radius:999px; border:1px solid #e4e7ef; background:#fff; text-decoration:none; color:#222; }
+  footer { color:#666; font-size:.85rem; text-align:center; margin:22px 0 32px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <strong>AR体験</strong>｜スマホでQRからそのままどうぞ
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 3D/AR ビューア -->
+  <model-viewer id="viewer"
+    src="https://example.com/models/model.glb"
+    ios-src="https://example.com/models/model.usdz"  <!-- USDZを用意できない場合はこの行を削除 -->
+    alt="ARモデル"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    poster=""
+    exposure="1.0">
+    <!-- カスタムARボタン（任意。未指定でもデフォルトのARボタンが表示されます） -->
+    <button slot="ar-button" class="btn primary" style="position:absolute; bottom:16px; left:50%; transform:translateX(-50%);">
+      📱 ARで表示する
+    </button>
+  </model-viewer>
+
+  <!-- 体験の流れ -->
+  <div class="grid">
+    <!-- 音声（BGM/ナレーション） -->
+    <div>
+      <button id="start-audio" class="btn">🔊 音声ONで体験（タップで再生）</button>
+      <div class="note">
+        ※一部端末ではAR起動（iOSのQuick Look / AndroidのScene Viewer）中にページ音声が停止します。  
+        AR中も音声が必要な場合は、ブラウザ内で完結するWebAR方式をご提案できます。
+      </div>
+      <audio id="bgm" src="https://example.com/audio/bgm.mp3" loop></audio>
+      <audio id="narration" src="https://example.com/audio/narration.mp3"></audio>
+    </div>
+
+    <!-- お問い合わせ -->
+    <div>
+      <div class="btn" id="btn-mail">✉️ メールで問い合わせ（Gmail/メーラーが起動）</div>
+      <div class="contacts">
+        <a class="pill" href="https://line.me/R/ti/p/@YOUR_LINE_ID" target="_blank" rel="noopener">LINE</a>
+        <a class="pill" href="https://x.com/YOUR_X_ID" target="_blank" rel="noopener">X（旧Twitter）</a>
+        <a class="pill" href="https://instagram.com/YOUR_INSTAGRAM" target="_blank" rel="noopener">Instagram</a>
+      </div>
+      <div class="note">
+        ※SNSのDMでの問い合わせも可能です。スパム対策としてフォーム（reCAPTCHA付き）の併設も推奨です。
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  © 2025 Your Company
+</footer>
+
+<script>
+  // 1) 音声の再生（ユーザー操作で開始）
+  const btnAudio = document.getElementById('start-audio');
+  const bgm = document.getElementById('bgm');
+  const narration = document.getElementById('narration');
+  let audioStarted = false;
+
+  async function startAudio() {
+    try {
+      await bgm.play();
+      // 必要に応じて、説明の後にナレーションを再生
+      // await narration.play();
+      audioStarted = true;
+      btnAudio.textContent = '🔊 再生中（タップで一時停止）';
+    } catch(e) {
+      alert('音声の再生がブロックされました。もう一度タップしてください。');
+    }
+  }
+  btnAudio.addEventListener('click', async () => {
+    if (!audioStarted || bgm.paused) {
+      await startAudio();
+    } else {
+      bgm.pause();
+      narration.pause();
+      btnAudio.textContent = '🔇 音声OFF（タップで再生）';
+    }
+  });
+
+  // 2) メール起動（Gmail/メーラー）
+  const btnMail = document.getElementById('btn-mail');
+  btnMail.addEventListener('click', () => {
+    const to = 'contact@example.com'; // ←あなたのGmailアドレス
+    const subject = encodeURIComponent('AR体験のお問い合わせ');
+    const body = encodeURIComponent(
+      `【お名前】\n【ご連絡先】\n【お問い合わせ内容】\n\n（このメールはAR体験ページから送信されました）`
+    );
+    // mailto: はモバイル環境でGmailアプリやメーラーが起動します
+    location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+  });
+
+  // 3) 端末に応じた案内（任意）
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const viewer = document.getElementById('viewer');
+  if (isIOS) {
+    // iOSではUSDZがあるとARがより確実に起動
+    // 特に処理は不要だが、ガイド文を出したい場合はここで
+    // 例）Quick Lookに切り替わるとページ音声は止まります など
+  } else {
+    // AndroidはScene Viewerが使われます
+  }
+</script>
+</body>
+</html>
